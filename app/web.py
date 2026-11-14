@@ -193,7 +193,41 @@ def _synth_omni(text, voice, speed, mood, report):
     audio = stretch(audio, 48000, speed * m["speed"], m["pitch"])
     buf = io.BytesIO(); sf.write(buf, np.asarray(audio, dtype=np.float32), 48000, format="WAV"); return buf.getvalue()
 
+_ELLIPSIS = re.compile(r"\s*(?:\.\s*){3,}|\s*…+\s*")
+def split_pauses(text):
+    """Cat van ban tai dau ba cham ('...' hoac '…') -> [(doan, giay_nghi_sau_doan)].
+    Mo hinh tu doc '...' nhu dau cham thuong (khong ngung), nen ta chen khoang lang that.
+    '...' nghi 0.6 giay; moi bo ba cham them (vd '......') nghi them 0.4 giay, toi da 1.6 giay."""
+    parts, pos = [], 0
+    for m in _ELLIPSIS.finditer(text):
+        g = m.group()
+        n = max(1, g.count(".") // 3 + g.count("…"))
+        parts.append([text[pos:m.start()], min(0.6 + 0.4 * (n - 1), 1.6)]); pos = m.end()
+    parts.append([text[pos:], 0.0])
+    out = []
+    for seg, pause in parts:                      # gop doan rong (vd van ban bat dau bang '...') vao khoang nghi
+        if not re.search(r"\w", seg) and out: out[-1][1] += pause
+        elif not re.search(r"\w", seg): out.append(["", pause])
+        else: out.append([seg.strip(), pause])
+    while out and not out[-1][0]: out.pop()
+    return out
+
 def synth(text, voice, speed=1.0, mood="natural", seed=1, check=False, report=None, engine="vieneu"):
+    if voice in VI_VOICES:
+        segs = split_pauses(text)
+        if len(segs) > 1 or (segs and segs[-1][1] > 0):
+            pieces, tot = [], {"chunks": 0, "regenerated": 0, "checked": False}
+            for i, (seg, pause) in enumerate(segs):
+                if seg:
+                    r = {}
+                    w, sr_ = sf.read(io.BytesIO(synth(seg, voice, speed, mood, int(seed) + i, check, r, engine)), dtype="float32")
+                    pieces.append(w)
+                    for k in ("chunks", "regenerated"): tot[k] += r.get(k) or 0
+                    tot["checked"] = tot["checked"] or bool(r.get("checked")); tot["engine"] = r.get("engine")
+                if pause: pieces.append(np.zeros(int(48000 * pause), np.float32))
+            if report is not None: report.update(tot)
+            buf = io.BytesIO(); sf.write(buf, np.concatenate(pieces) if pieces else np.zeros(1, np.float32), 48000, format="WAV")
+            return buf.getvalue()
     if voice in VI_VOICES and engine == "omni":
         return _synth_omni(text, voice, speed, mood, report)
     if voice in VI_VOICES:
