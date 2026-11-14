@@ -212,9 +212,16 @@ def split_pauses(text):
     while out and not out[-1][0]: out.pop()
     return out
 
+# Nhan manh: boc chu trong dau sao, vd "bi quyet la *kien tri* moi ngay".
+# Cach nghe tu nhien nhat (da thu): ngung ngan ngay truoc chu duoc nhan, roi doc lien phan sau.
+_EMPH = re.compile(r"\*([^*\n]{1,80})\*")
+def split_marks(text):
+    """-> [(doan, giay_nghi_sau)] theo dau '...' va *nhan manh* (= ngung truoc chu do)."""
+    return split_pauses(_EMPH.sub(lambda m: "... " + m.group(1).strip(), text))
+
 def synth(text, voice, speed=1.0, mood="natural", seed=1, check=False, report=None, engine="vieneu"):
     if voice in VI_VOICES:
-        segs = split_pauses(text)
+        segs = split_marks(text)
         if len(segs) > 1 or (segs and segs[-1][1] > 0):
             pieces, tot = [], {"chunks": 0, "regenerated": 0, "checked": False}
             for i, (seg, pause) in enumerate(segs):
@@ -413,7 +420,7 @@ details summary{cursor:pointer;font-size:13px;font-weight:600}
  <div class="sheet">
   <textarea id="t" aria-label="Văn bản cần đọc" placeholder="Dán hoặc gõ văn bản cần đọc vào đây…">Hello! This is Kokoro, an open-source voice running right here on your Mac.</textarea>
   <div class="tools">
-   <span id="hint" style="display:none">Chèn biểu cảm: <button type="button" class="tag" data-ins="[cười]">[cười]</button><button type="button" class="tag" data-ins="[thở dài]">[thở dài]</button><button type="button" class="tag" data-ins="[hắng giọng]">[hắng giọng]</button></span>
+   <span id="hint" style="display:none">Chèn biểu cảm: <button type="button" class="tag" data-ins="[cười]">[cười]</button><button type="button" class="tag" data-ins="[thở dài]">[thở dài]</button><button type="button" class="tag" data-ins="[hắng giọng]">[hắng giọng]</button><button type="button" class="tag" id="emph" title="Bôi đen chữ cần nhấn rồi bấm: máy sẽ ngừng ngắn trước chữ đó">*Nhấn mạnh*</button></span>
    <span class="cnt" id="cnt">0 ký tự</span>
   </div>
  </div>
@@ -512,7 +519,10 @@ $("newform").onsubmit=async e=>{e.preventDefault();
 bindChips();
 loadMine().then(()=>{sel(voice);showTab(tabOf(voice))});
 /* chen bieu cam tai con tro */
-document.querySelectorAll(".tag").forEach(x=>x.onclick=()=>{const a=t.selectionStart,z=t.selectionEnd,ins=" "+x.dataset.ins+" ";t.setRangeText(ins,a,z,"end");t.focus();upd()});
+document.querySelectorAll(".tag[data-ins]").forEach(x=>x.onclick=()=>{const a=t.selectionStart,z=t.selectionEnd,ins=" "+x.dataset.ins+" ";t.setRangeText(ins,a,z,"end");t.focus();upd()});
+$("emph").onclick=()=>{const a=t.selectionStart,z=t.selectionEnd,sel=t.value.slice(a,z).trim();
+ if(sel){t.setRangeText("*"+sel+"*",a,z,"end")}else{t.setRangeText("**",a,z,"end");t.selectionStart=t.selectionEnd=a+1}
+ t.focus();upd()};
 let seed=1;try{seed=+localStorage.getItem("seed")||1}catch(e){}$("sd").textContent=seed;
 $("rr").onclick=()=>{seed=1+Math.floor(Math.random()*99999);$("sd").textContent=seed;try{localStorage.setItem("seed",seed)}catch(e){}b.click()};
 try{$("chk").checked=localStorage.getItem("check")!=="0"}catch(e){}
