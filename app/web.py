@@ -558,6 +558,14 @@ HTML = HTML.replace("__OMNI_DIS__", "" if _omni_ok() else "disabled").replace("_
     "Song ngữ đọc cả câu tiếng Anh bằng chính giọng Việt đã chọn. Lần đầu mất khoảng 1 phút để khởi động." if _omni_ok()
     else "Song ngữ chưa được cài trên máy này — chạy file \"3. Cai them Song ngu\" (tải ~4 GB) để dùng.")
 
+def _log_error(where, e):
+    """Ghi loi kem chi tiet vao app/error.log de de tim nguyen nhan."""
+    import traceback, datetime
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "error.log"), "a", encoding="utf-8") as f:
+            f.write(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M:%S} [{where}] {e}\n{traceback.format_exc()}")
+    except Exception: pass
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def _send(self, code, body, ctype):
@@ -612,6 +620,7 @@ class H(BaseHTTPRequestHandler):
             except ValueError as e:
                 return self._send(400, str(e).encode(), "text/plain; charset=utf-8")
             except Exception as e:
+                _log_error("myvoices", e)
                 return self._send(500, ("Lỗi khi tạo giọng: " + str(e)).encode(), "text/plain; charset=utf-8")
         if self.path != "/tts": return self._send(404, b"not found", "text/plain")
         try:
@@ -624,6 +633,7 @@ class H(BaseHTTPRequestHandler):
             self.send_header("X-Report", json.dumps({k: rpt.get(k) for k in ("chunks", "checked", "regenerated", "engine")}))
             self.end_headers(); self.wfile.write(body)
         except Exception as e:
+            _log_error("tts", e)
             self._send(500, str(e).encode(), "text/plain; charset=utf-8")
 
 if __name__ == "__main__":

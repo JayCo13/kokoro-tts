@@ -11,3 +11,4 @@ app/omni_refs/
 app/omni_worker.log
 app/my_voices/
 app/previews/my_*
+app/error.log
