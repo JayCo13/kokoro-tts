@@ -476,7 +476,12 @@ function filt(){const q=$("q").value.trim().toLowerCase();chips.forEach(c=>c.hid
  if(q)panes.forEach(p=>p.hidden=false);else{const cur=tabs.find(x=>x.getAttribute("aria-selected")==="true");showTab(cur?cur.dataset.t:"vi")}}
 $("q").oninput=filt;
 function tabOf(v){return v.startsWith("my_")?"mine":v.startsWith("vi_")?"vi":v.startsWith("x_")?"story":"en"}
-function sel(v){if(!chips.some(c=>c.dataset.v===v))v="af_heart";voice=v;const c0=chips.find(c=>c.dataset.v===v);$("vn").textContent=c0?c0.dataset.n:v;chips.forEach(c=>c.classList.toggle("sel",c.dataset.v===v));try{localStorage.setItem("voice",v)}catch(e){}const vi=v.startsWith("vi_")||v.startsWith("my_");$("hint").style.display=vi?"flex":"none";$("moodrow").style.display=vi?"block":"none";$("engrow").style.display=vi?"block":"none";$("chkrow").style.display=vi&&engine!=="omni"?"block":"none";$("dictbox").style.display=vi&&engine!=="omni"?"block":"none";if(vi&&t.value===EN_T){t.value=VI_T;upd()}else if(!vi&&t.value===VI_T){t.value=EN_T;upd()}}
+let autoPrev=null;
+function autoEngine(c0){const ob=document.querySelector('.eng[data-e="omni"]');if(!ob||ob.disabled)return;
+ const want=c0&&c0.dataset.v.startsWith("my_")&&c0.dataset.r&&c0.dataset.r!=="Bắc";
+ if(want&&engine!=="omni"){autoPrev=engine;sele("omni");$("msg").textContent="Đã chuyển sang bộ đọc Song ngữ để giữ đúng giọng miền "+c0.dataset.r+" của giọng nhân bản."}
+ else if(!want&&autoPrev){const p=autoPrev;autoPrev=null;sele(p)}}
+function sel(v){if(!chips.some(c=>c.dataset.v===v))v="af_heart";voice=v;const c0=chips.find(c=>c.dataset.v===v);if(typeof sele==="function")autoEngine(c0);$("vn").textContent=c0?c0.dataset.n:v;chips.forEach(c=>c.classList.toggle("sel",c.dataset.v===v));try{localStorage.setItem("voice",v)}catch(e){}const vi=v.startsWith("vi_")||v.startsWith("my_");$("hint").style.display=vi?"flex":"none";$("moodrow").style.display=vi?"block":"none";$("engrow").style.display=vi?"block":"none";$("chkrow").style.display=vi&&engine!=="omni"?"block":"none";$("dictbox").style.display=vi&&engine!=="omni"?"block":"none";if(vi&&t.value===EN_T){t.value=VI_T;upd()}else if(!vi&&t.value===VI_T){t.value=EN_T;upd()}}
 pv.onended=pv.onpause=()=>chips.forEach(c=>c.classList.remove("playing"));
 function playPrev(c){sel(c.dataset.v);$("a").pause();pv.pause();
  c.classList.add("loading");pv.src="/preview/"+c.dataset.v;
@@ -487,7 +492,7 @@ function bindChips(){chips=[...document.querySelectorAll(".vrow")];chips.forEach
 /* giong cua toi */
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function loadMine(){let list=[];try{list=await (await fetch("/myvoices")).json()}catch(e){}
- $("mylist").innerHTML=list.map(m=>`<div class="myrow"><button type="button" class="chip vrow" data-v="${esc(m.key)}" data-n="${esc(m.name)}" data-q="${esc((m.name+" "+m.g+" "+m.r+" giọng của tôi").toLowerCase())}"><span class="pl" aria-hidden="true">▶</span><span class="vname">${esc(m.name)}</span><small>${esc(m.g)} · ${esc(m.r)} · giọng của tôi · ${m.seconds||""} giây mẫu</small></button><button type="button" class="del" data-k="${esc(m.key)}" data-n="${esc(m.name)}" title="Xoá giọng ${esc(m.name)}" aria-label="Xoá giọng ${esc(m.name)}">✕</button></div>`).join("");
+ $("mylist").innerHTML=list.map(m=>`<div class="myrow"><button type="button" class="chip vrow" data-v="${esc(m.key)}" data-n="${esc(m.name)}" data-r="${esc(m.r)}" data-q="${esc((m.name+" "+m.g+" "+m.r+" giọng của tôi").toLowerCase())}"><span class="pl" aria-hidden="true">▶</span><span class="vname">${esc(m.name)}</span><small>${esc(m.g)} · ${esc(m.r)} · giọng của tôi · ${m.seconds||""} giây mẫu</small></button><button type="button" class="del" data-k="${esc(m.key)}" data-n="${esc(m.name)}" title="Xoá giọng ${esc(m.name)}" aria-label="Xoá giọng ${esc(m.name)}">✕</button></div>`).join("");
  $("myempty").hidden=list.length>0;
  document.querySelectorAll(".del").forEach(x=>x.onclick=async()=>{if(!x.dataset.armed){x.dataset.armed=1;x.textContent="Xoá?";setTimeout(()=>{delete x.dataset.armed;x.textContent="✕"},3000);return}
   const r=await fetch("/myvoices/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:x.dataset.k})});
@@ -530,7 +535,7 @@ try{engine=localStorage.getItem("engine")||"vieneu"}catch(e){}
 const engs=[...document.querySelectorAll(".eng")];
 function sele(e){const bb=engs.find(x=>x.dataset.e===e);if(!bb||bb.disabled)e="vieneu";engine=e;engs.forEach(x=>x.classList.toggle("sel",x.dataset.e===e));try{localStorage.setItem("engine",e)}catch(_){}
  const vi=voice.startsWith("vi_")||voice.startsWith("my_");$("chkrow").style.display=vi&&e!=="omni"?"block":"none";$("dictbox").style.display=vi&&e!=="omni"?"block":"none"}
-engs.forEach(x=>x.onclick=()=>sele(x.dataset.e));sele(engine);
+engs.forEach(x=>x.onclick=()=>{autoPrev=null;sele(x.dataset.e)});sele(engine);
 $("chk").onchange=()=>{try{localStorage.setItem("check",$("chk").checked?"1":"0")}catch(e){}};
 b.onclick=async()=>{if(!t.value.trim()){$("msg").textContent="Gõ hoặc dán văn bản vào ô bên trái trước đã.";t.focus();return}
 b.disabled=true;$("msg").classList.add("busy");$("msg").textContent="Đang tạo giọng nói…";const t0=Date.now();
