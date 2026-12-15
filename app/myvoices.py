@@ -64,7 +64,7 @@ def register_all(eng):
         try: _enroll(eng, m["id"])
         except Exception as e: print("Khong nap duoc giong", m.get("name"), e)
 
-def create(raw, name, gender, region, ffmpeg, eng, transcribe=None):
+def create(raw, name, gender, region, ffmpeg, eng, transcribe=None, engine=None):
     name = (name or "").strip()[:40]
     if not name: raise ValueError("Hãy đặt tên cho giọng.")
     if any(m["name"].lower() == name.lower() for m in list_voices()): raise ValueError("Đã có giọng tên này, hãy đặt tên khác.")
@@ -92,6 +92,7 @@ def create(raw, name, gender, region, ffmpeg, eng, transcribe=None):
     meta = {"id": vid, "key": key_of(vid), "name": name, "g": gender if gender in ("Nam", "Nữ") else "Nam",
             "r": region if region in ("Bắc", "Trung", "Nam") else "Bắc", "ref_text": text, "created": time.time(),
             "seconds": round(dur, 1)}
+    if engine in ("vieneu", "omni"): meta["engine"] = engine      # bo doc uu tien cho giong nay
     json.dump(meta, open(_p(vid, "json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     try:
         ensure_clone_files()
