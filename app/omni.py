@@ -13,6 +13,7 @@ PY = os.path.join(ROOT, ".venv-omni", "Scripts" if sys.platform == "win32" else 
 REF_DIR = os.path.join(APP, "omni_refs")
 REF_TEXT = "Xin chào các bạn, hôm nay mình sẽ kể cho các bạn nghe một câu chuyện rất thú vị về cuộc sống hằng ngày."
 _proc = None
+_started = 0.0
 
 def available():
     if not os.path.exists(PY): return False
@@ -28,21 +29,37 @@ def _healthy():
     except Exception:
         return False
 
-def ensure_worker(progress=None, timeout=300):
+def _kill():
     global _proc
+    if _proc is not None and _proc.poll() is None:
+        _proc.kill()
+        try: _proc.wait(timeout=10)
+        except Exception: pass
+    _proc = None
+
+def ensure_worker(progress=None, timeout=300):
+    """Khoi dong tien trinh phu. Neu no treo (khong bao san sang, cung khong thoat) thi tat han
+    va chay lai 1 lan, thay vi cho mai mot tien trinh da treo."""
+    global _proc, _started
     if _healthy(): return
-    if _proc is None or _proc.poll() is not None:
-        log = open(os.path.join(APP, "omni_worker.log"), "w")
-        env = dict(os.environ, HF_HUB_OFFLINE="1", PYTHONUTF8="1")
-        _proc = subprocess.Popen([PY, os.path.join(APP, "omni_worker.py")], stdout=log, stderr=subprocess.STDOUT, env=env, cwd=APP)
-    t0 = time.time()
-    while time.time() - t0 < timeout:
-        if _healthy(): return
-        if _proc.poll() is not None:
-            raise RuntimeError("Bộ đọc song ngữ không khởi động được (xem app/omni_worker.log)")
-        if progress: progress(f"Đang khởi động bộ đọc song ngữ… {int(time.time() - t0)} giây (lần đầu khoảng 1 phút)")
-        time.sleep(1)
-    raise RuntimeError("Bộ đọc song ngữ khởi động quá lâu")
+    for attempt in (1, 2):
+        if _proc is not None and _proc.poll() is None and time.time() - _started > timeout:
+            _kill()                                                   # tien trinh cu treo tu lan truoc
+        if _proc is None or _proc.poll() is not None:
+            log = open(os.path.join(APP, "omni_worker.log"), "w")
+            env = dict(os.environ, HF_HUB_OFFLINE="1", PYTHONUTF8="1")
+            _proc = subprocess.Popen([PY, os.path.join(APP, "omni_worker.py")], stdout=log, stderr=subprocess.STDOUT, env=env, cwd=APP)
+            _started = time.time()
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if _healthy(): return
+            if _proc.poll() is not None:
+                raise RuntimeError("Bộ đọc song ngữ không khởi động được (xem app/omni_worker.log)")
+            if progress: progress(f"Đang khởi động bộ đọc song ngữ… {int(time.time() - t0)} giây"
+                                  + (" (thử lại lần 2)" if attempt == 2 else " (lần đầu khoảng 1 phút)"))
+            time.sleep(1)
+        _kill()                                                       # treo: tat han roi thu lai
+    raise RuntimeError("Bộ đọc song ngữ khởi động quá lâu. Máy đang thiếu RAM: hãy đóng bớt ứng dụng (trình duyệt nhiều tab, v.v.) rồi thử lại.")
 
 def ref_path(voice_key, make_ref):
     """Mau giong cho tung giong Viet (tao 1 lan bang VieNeu, luu lai)."""
