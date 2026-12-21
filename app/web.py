@@ -238,6 +238,7 @@ def synth(text, voice, speed=1.0, mood="natural", seed=1, check=False, report=No
     if voice in VI_VOICES and engine == "omni":
         return _synth_omni(text, voice, speed, mood, report)
     if voice in VI_VOICES:
+        text = re.sub(r"\[\s*ngạc nhiên\s*\]", " ", text, flags=re.I)   # VieNeu khong co the nay
         text = apply_pron(text)
         import entag; text = entag.tag_english(text, load_en_map())   # cum tieng Anh -> <en>..</en> de doc kieu Anh
         m = MOODS.get(mood, MOODS["natural"])
@@ -420,7 +421,7 @@ details summary{cursor:pointer;font-size:13px;font-weight:600}
  <div class="sheet">
   <textarea id="t" aria-label="Văn bản cần đọc" placeholder="Dán hoặc gõ văn bản cần đọc vào đây…">Hello! This is Kokoro, an open-source voice running right here on your Mac.</textarea>
   <div class="tools">
-   <span id="hint" style="display:none">Chèn biểu cảm: <button type="button" class="tag" data-ins="[cười]">[cười]</button><button type="button" class="tag" data-ins="[thở dài]">[thở dài]</button><button type="button" class="tag" data-ins="[hắng giọng]">[hắng giọng]</button><button type="button" class="tag" id="emph" title="Bôi đen chữ cần nhấn rồi bấm: máy sẽ ngừng ngắn trước chữ đó">*Nhấn mạnh*</button></span>
+   <span id="hint" style="display:none">Chèn biểu cảm: <button type="button" class="tag" data-ins="[cười]">[cười]</button><button type="button" class="tag" data-ins="[thở dài]">[thở dài]</button><button type="button" class="tag" data-ins="[hắng giọng]" title="Chỉ bộ đọc Tiếng Việt">[hắng giọng]</button><button type="button" class="tag" data-ins="[ngạc nhiên]" title="Chỉ bộ đọc Song ngữ: tiếng “á!” ngạc nhiên">[ngạc nhiên]</button><button type="button" class="tag" id="emph" title="Bôi đen chữ cần nhấn rồi bấm: máy sẽ ngừng ngắn trước chữ đó">*Nhấn mạnh*</button></span>
    <span class="cnt" id="cnt">0 ký tự</span>
   </div>
  </div>

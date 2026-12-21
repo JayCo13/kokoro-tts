@@ -69,8 +69,20 @@ def ref_path(voice_key, make_ref):
         open(p, "wb").write(make_ref(REF_TEXT))
     return p
 
+# The bieu cam: doi the tieng Viet sang the OmniVoice hieu duoc; the khac thi bo.
+TAG_MAP = {"cười": "[laughter]", "thở dài": "[sigh]", "ngạc nhiên": "[surprise-ah]"}
+OMNI_TAGS = {"laughter", "sigh", "confirmation-en", "question-en", "question-ah", "question-oh", "question-ei",
+             "question-yi", "surprise-ah", "surprise-oh", "surprise-wa", "surprise-yo", "dissatisfaction-hnn"}
+def map_tags(text):
+    def f(m):
+        k = m.group(1).strip().lower()
+        if k in TAG_MAP: return " " + TAG_MAP[k] + " "
+        if k in OMNI_TAGS: return " [" + k + "] "
+        return " "
+    return re.sub(r"[ \t]{2,}", " ", re.sub(r"\[([^\]]*)\]", f, text))
+
 def split_chunks(text, max_chars=220):
-    text = re.sub(r"\[[^\]]*\]", " ", text)                       # the bieu cam: OmniVoice khong ho tro
+    text = map_tags(text)
     out = []
     for para in [p.strip() for p in re.split(r"\n\s*\n|\n", text) if p.strip()]:
         sents = re.split(r"(?<=[.!?…])\s+", para)
