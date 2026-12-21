@@ -70,7 +70,7 @@ def ref_path(voice_key, make_ref):
     return p
 
 # The bieu cam: doi the tieng Viet sang the OmniVoice hieu duoc; the khac thi bo.
-TAG_MAP = {"cười": "[laughter]", "thở dài": "[sigh]", "ngạc nhiên": "[surprise-ah]"}
+TAG_MAP = {"cười": "[laughter]", "thở dài": "[sigh]", "ngạc nhiên": "[surprise-oh]"}
 OMNI_TAGS = {"laughter", "sigh", "confirmation-en", "question-en", "question-ah", "question-oh", "question-ei",
              "question-yi", "surprise-ah", "surprise-oh", "surprise-wa", "surprise-yo", "dissatisfaction-hnn"}
 def map_tags(text):

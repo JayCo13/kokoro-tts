@@ -174,6 +174,7 @@ def _install_ipa_hook():
     vt.phonemize_text_with_emotions = hooked
 
 PROGRESS = {"text": ""}
+OMNI_ELLIPSIS = os.environ.get("OMNI_ELLIPSIS", "... ")
 _omni_lock = threading.Lock()
 def _synth_omni(text, voice, speed, mood, report):
     import omni
@@ -220,6 +221,13 @@ def split_marks(text):
     return split_pauses(_EMPH.sub(lambda m: "... " + m.group(1).strip(), text))
 
 def synth(text, voice, speed=1.0, mood="natural", seed=1, check=False, report=None, engine="vieneu"):
+    if voice in VI_VOICES and engine == "omni":
+        # Bo doc song ngu: doc CA DOAN trong 1 lan. Neu cat tung khuc o dau '...' roi doc rieng,
+        # moi khuc ngan bi mat ngu canh -> giong yeu, thieu hoi, the bieu cam dau khuc thanh tieng thoi.
+        # Dau '...' de nguyen cho mo hinh tu ngung; '*chu*' -> ngung ngan bang dau phay.
+        text = re.sub(r"\*([^*\n]+)\*", lambda m: ", " + m.group(1), text)
+        text = re.sub(r"\s*(?:\.\s*){3,}|\s*…+\s*", OMNI_ELLIPSIS, text)
+        return _synth_omni(text, voice, speed, mood, report)
     if voice in VI_VOICES:
         segs = split_marks(text)
         if len(segs) > 1 or (segs and segs[-1][1] > 0):
